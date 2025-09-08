@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<meta name="theme-color" content="#0b0f1a" />
+<title>Vibe Daily Roulette</title>
+<style>
+/* Reset */
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+	margin: 0;
+	font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Noto Sans KR, Helvetica, Arial, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol;
+	background: radial-gradient(1200px 800px at 10% 10%, #0e1222 0%, #060913 35%, #02040a 100%);
+	color: #fff;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+}
+
+:root {
+	--glass-bg: rgba(255, 255, 255, 0.08);
+	--glass-stroke: rgba(255, 255, 255, 0.16);
+	--glass-blur: 18px;
+	--neon-1: #7c4dff; /* violet */
+	--neon-2: #00e5ff; /* cyan */
+	--neon-3: #00ff95; /* mint */
+	--neon-4: #ff3cac; /* pink */
+	--text-dim: #a7b1c2;
+	--ok: #2ce08b;
+	--warn: #ffb74d;
+	--err: #ff5f6d;
+}
+
+.container {
+	min-height: 100%;
+	display: grid;
+	grid-template-rows: auto 1fr auto;
+	gap: 20px;
+	padding: 20px clamp(16px, 4vw, 32px);
+}
+
+.header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.brand {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.logo {
+	width: 40px;
+	height: 40px;
+	border-radius: 12px;
+	background: linear-gradient(135deg, var(--neon-1), var(--neon-2));
+	box-shadow: 0 0 24px rgba(124, 77, 255, 0.45), inset 0 0 18px rgba(0, 229, 255, 0.35);
+}
+
+.title {
+	font-size: clamp(18px, 3.2vw, 26px);
+	font-weight: 800;
+	letter-spacing: 0.2px;
+}
+
+.actions { display: flex; gap: 10px; align-items: center; }
+
+.btn {
+	appearance: none;
+	border: 1px solid var(--glass-stroke);
+	background: var(--glass-bg);
+	backdrop-filter: blur(var(--glass-blur));
+	color: #fff;
+	padding: 10px 14px;
+	border-radius: 12px;
+	cursor: pointer;
+	transition: transform .08s ease, background .2s ease, border-color .2s ease, box-shadow .2s ease;
+	box-shadow: 0 6px 24px rgba(0,0,0,.25), inset 0 0 0 1px rgba(255,255,255,0.04);
+}
+.btn:hover { transform: translateY(-1px); border-color: rgba(255,255,255,.28); }
+.btn:active { transform: translateY(0); }
+.btn.primary {
+	border-color: rgba(0, 229, 255, 0.55);
+	background: linear-gradient(135deg, rgba(124,77,255,0.22), rgba(0,229,255,0.18));
+	box-shadow: 0 12px 36px rgba(0,229,255,0.25), 0 0 0 1px rgba(0,229,255,0.15) inset;
+}
+
+.main-grid {
+	display: grid;
+	grid-template-columns: 1.1fr .9fr;
+	gap: clamp(16px, 3.5vw, 28px);
+	align-items: start;
+}
+@media (max-width: 980px) {
+	.main-grid { grid-template-columns: 1fr; }
+}
+
+.card {
+	border: 1px solid var(--glass-stroke);
+	background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+	backdrop-filter: blur(var(--glass-blur));
+	border-radius: 20px;
+	padding: clamp(14px, 3vw, 22px);
+	box-shadow: 0 20px 80px rgba(0,0,0,.35);
+	position: relative;
+	overflow: hidden;
+}
+
+.card:before {
+	content: "";
+	position: absolute;
+	inset: -1px;
+	background: radial-gradient(650px 200px at 0% 0%, rgba(124,77,255,0.12), transparent 60%),
+		radial-gradient(600px 260px at 100% 100%, rgba(0,229,255,0.12), transparent 60%);
+	pointer-events: none;
+}
+
+.section-title { font-weight: 800; letter-spacing: .3px; margin-bottom: 12px; }
+.subtle { color: var(--text-dim); font-size: 13px; }
+
+/* Wheel */
+.wheel-wrap {
+	display: grid;
+	place-items: center;
+	padding: 10px;
+}
+
+.wheel {
+	position: relative;
+	width: min(76vw, 520px);
+	height: min(76vw, 520px);
+	border-radius: 50%;
+	border: 1px solid rgba(255,255,255,0.14);
+	background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.08), rgba(255,255,255,0.02)),
+		conic-gradient(from 0deg, transparent 0 360deg);
+	box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04), 0 40px 120px rgba(124,77,255,0.16);
+	transform: translateZ(0);
+}
+
+.wheel .slice {
+	position: absolute;
+	top: 50%; left: 50%;
+	transform-origin: 0% 0%;
+	width: 50%; height: 2px;
+}
+
+.pointer {
+	position: absolute;
+	top: 50%; left: 50%;
+	width: 20px; height: 20px;
+	background: linear-gradient(135deg, var(--neon-3), var(--neon-2));
+	border-radius: 50%;
+	transform: translate(-50%, -50%);
+	z-index: 3;
+	box-shadow: 0 0 0 6px rgba(0, 229, 255, 0.12), 0 0 0 12px rgba(0, 229, 255, 0.06);
+}
+
+.indicator {
+	position: absolute;
+	top: -16px; left: 50%;
+	transform: translateX(-50%);
+	width: 0; height: 0;
+	border-left: 10px solid transparent;
+	border-right: 10px solid transparent;
+	border-bottom: 16px solid var(--neon-2);
+	filter: drop-shadow(0 4px 10px rgba(0,229,255,.35));
+	z-index: 4;
+}
+
+.center-badge {
+	position: absolute;
+	top: 50%; left: 50%;
+	transform: translate(-50%, -50%);
+	background: rgba(0,0,0,0.35);
+	backdrop-filter: blur(10px);
+	padding: 16px 18px;
+	border-radius: 16px;
+	border: 1px solid rgba(255,255,255,0.16);
+	text-align: center;
+	z-index: 5;
+}
+.center-badge .big { font-size: 28px; font-weight: 900; letter-spacing: .4px; }
+.center-badge .mini { font-size: 12px; opacity: .8; }
+
+.spin-btn-wrap {
+	display: grid; place-items: center; margin-top: 14px;
+}
+
+#spinBtn {
+	font-weight: 800;
+	letter-spacing: .3px;
+}
+
+/* Panel + List */
+.panel {
+	display: grid;
+	gap: 12px;
+}
+
+.current-challenge {
+	font-size: 16px;
+	line-height: 1.45;
+}
+.tag {
+	display: inline-flex; align-items: center; gap: 6px;
+	font-size: 12px; color: var(--text-dim);
+	background: rgba(255,255,255,0.06);
+	padding: 6px 10px; border-radius: 999px;
+	border: 1px solid rgba(255,255,255,0.12);
+}
+
+.list {
+	max-height: 38vh;
+	overflow: auto;
+	display: grid;
+	gap: 8px;
+	padding-right: 6px;
+}
+.list::-webkit-scrollbar { height: 10px; width: 10px; }
+.list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 999px; }
+
+.item {
+	display: grid; grid-template-columns: 24px 1fr auto; gap: 10px; align-items: center;
+	padding: 10px 12px; border-radius: 14px;
+	border: 1px solid rgba(255,255,255,0.12);
+	background: rgba(255,255,255,0.05);
+}
+.item.done { border-color: rgba(46, 213, 115, .6); background: rgba(46, 213, 115, .08); }
+.item .name { font-size: 14px; }
+.item .when { font-size: 12px; color: var(--text-dim); }
+
+.toggle {
+	appearance: none; width: 18px; height: 18px; border-radius: 4px; cursor: pointer;
+	border: 1px solid rgba(255,255,255,0.25);
+	background: rgba(255,255,255,0.06);
+	position: relative;
+}
+.toggle:checked { background: linear-gradient(135deg, var(--neon-3), var(--neon-2)); border-color: transparent; }
+.toggle:checked:after {
+	content: ""; position: absolute; inset: 3px; background: rgba(0,0,0,.35); border-radius: 2px;
+}
+
+/* Donut chart */
+.donut {
+	position: relative; width: 200px; height: 200px; margin: 6px auto 0; display: grid; place-items: center;
+}
+.donut svg { width: 100%; height: 100%; filter: drop-shadow(0 8px 30px rgba(0,229,255,.25)); }
+.donut .label { position: absolute; text-align: center; }
+.donut .label .num { font-size: 28px; font-weight: 900; }
+.donut .label .cap { font-size: 12px; color: var(--text-dim); }
+
+/* Neon gradient aura */
+.aura {
+	position: absolute; inset: 0; pointer-events: none; z-index: 0;
+	background: radial-gradient(500px 200px at 20% 10%, rgba(124,77,255,.15), transparent 60%),
+		radial-gradient(500px 220px at 80% 90%, rgba(0,229,255,.15), transparent 60%),
+		radial-gradient(400px 180px at 50% 50%, rgba(255, 60, 172, .12), transparent 60%);
+}
+
+/* Celebrations */
+@keyframes popin { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.toast { position: fixed; left: 50%; top: 20px; transform: translateX(-50%); z-index: 9999; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.18); padding: 12px 16px; border-radius: 12px; backdrop-filter: blur(10px); box-shadow: 0 20px 60px rgba(0,0,0,.35); animation: popin .2s ease; }
+
+/* Touch helpers */
+.touch-hint { font-size: 12px; color: var(--text-dim); text-align: center; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="container">
+	<header class="header">
+		<div class="brand">
+			<div class="logo" aria-hidden="true"></div>
+			<div class="title">데일리 챌린지 룰렛 ✨</div>
+		</div>
+		<div class="actions">
+			<button class="btn" id="resetBtn" title="이번 주 초기화">이번 주 리셋</button>
+			<button class="btn primary" id="shareBtn">공유하기</button>
+		</div>
+	</header>
+
+	<div class="main-grid">
+		<section class="card">
+			<div class="section-title">오늘의 랜덤 미션</div>
+			<div class="wheel-wrap">
+				<div class="wheel" id="wheel">
+					<div class="indicator"></div>
+					<div class="pointer"></div>
+					<div class="center-badge">
+						<div class="mini">돌려돌려~</div>
+						<div class="big">룰렛 GO!</div>
+					</div>
+				</div>
+				<div class="spin-btn-wrap">
+					<button class="btn primary" id="spinBtn">스핀 🔥</button>
+					<div class="touch-hint">탭 또는 드래그로도 회전 가능</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="card panel">
+			<div>
+				<div class="section-title">진행 현황</div>
+				<div class="subtle">오늘의 미션 완료 체크하고, 한 주의 나를 업그레이드! 🚀</div>
+			</div>
+			<div class="current-challenge" id="currentChallenge">룰렛을 돌려 미션을 뽑아보세요. "오늘도 성장각"🔥</div>
+			<div class="tag"><span>주간 완료율</span> <strong id="weekRate">0%</strong></div>
+			<div class="donut" id="donut"></div>
+			<div>
+				<div class="section-title">이번 주 미션 리스트</div>
+				<div class="list" id="list"></div>
+			</div>
+		</section>
+	</div>
+
+	<footer class="subtle" style="text-align:center; padding-bottom: 10px;">
+		오늘의 한마디: <span id="motto">작게 꾸준히, 그게 레전드 무브.</span>
+	</footer>
+</div>
+<div class="aura" aria-hidden="true"></div>
+
+<audio id="tickAudio" preload="auto"></audio>
+<audio id="winAudio" preload="auto"></audio>
+
+<script>
+// Utilities
+const $ = (sel, el = document) => el.querySelector(sel);
+const $$ = (sel, el = document) => Array.from(el.querySelectorAll(sel));
+const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+
+// Data: 50 challenges
+const CHALLENGES = [
+	"물 8잔 마시기", "30분 산책", "아침 스트레칭 10분", "친구에게 안부 톡", "일기 5줄", "하루 예산 기록",
+	"과일 하나 먹기", "커피 한 잔 덜 마시기", "명상 5분", "유튜브 30분 이하", "층계 이용하기", "서랍 하나 정리",
+	"양치+치실 완벽", "독서 10쪽", "영어 표현 3개 외우기", "물병 들고 다니기", "점심 샐러드 선택", "취침 전 폰 다운 30분",
+	"감사한 일 3가지", "푸시업 20개", "스쿼트 30개", "플랭크 1분", "허리 펴고 앉기", "뉴스 요약 읽기",
+	"오늘 할 일 3개 적기", "하루 셀카 남기기", "부모님께 전화", "불필요 구독 점검", "물건 1개 비우기", "꿀잠 루틴 준비",
+	"하루 설탕 덜 먹기", "초록색 채소 먹기", "하늘 보기 3분", "햇빛 쬐기 10분", "알람 미루기 금지", "속도보다 꾸준함",
+	"코어 운동 5분", "핵심 일정 캘린더 등록", "마감 전 미리 제출", "SNS 쉬는 시간 1회", "감정 체크 이모지", "오늘 배운 한 가지",
+	"칭찬 1개 하기", "심호흡 10회", "차 마시기", "마른 간식 대신 견과", "손글씨 써보기", "스트레칭 타임 2회",
+	"자기 전 물 한 컵", "내일 준비물 챙기기"
+];
+
+const MOTTOS = [
+	"작게 꾸준히, 그게 레전드 무브.",
+	"오늘의 나, 어제의 나에게 GG.",
+	"행동이 곧 플렉스.",
+	"속도는 가볍게, 꾸준함은 묵직하게.",
+	"한 뼘 성장, 오늘도 갓생 각." 
+];
+
+// State
+const STORAGE_KEY = "vibe-roulette-v1";
+let state = {
+	weekStart: 0,
+	entries: [], // { name, date, done }
+	spins: 0
+};
+
+function getWeekStart(ts = Date.now()) {
+	const d = new Date(ts);
+	const day = (d.getDay() + 6) % 7; // Monday start
+	d.setHours(0,0,0,0);
+	d.setDate(d.getDate() - day);
+	return d.getTime();
+}
+
+function load() {
+	try {
+		const raw = localStorage.getItem(STORAGE_KEY);
+		if (raw) state = JSON.parse(raw);
+	} catch(_) {}
+	const current = getWeekStart();
+	if (!state.weekStart || state.weekStart !== current) {
+		state.weekStart = current;
+		state.entries = [];
+		state.spins = 0;
+		save();
+	}
+}
+function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+// Wheel rendering
+const wheelEl = $("#wheel");
+let angle = 0;
+let spinning = false;
+let spinStart = 0;
+let spinDuration = 0;
+let targetAngle = 0;
+let lastTickSeg = -1;
+
+function renderWheel() {
+	const n = CHALLENGES.length;
+	const per = 360 / n;
+	wheelEl.style.setProperty('--segments', n);
+	// Remove old slices
+	$$(".slice", wheelEl).forEach(s => s.remove());
+	for (let i = 0; i < n; i++) {
+		const slice = document.createElement('div');
+		slice.className = 'slice';
+		const colorA = i % 2 === 0 ? 'var(--neon-1)' : 'var(--neon-2)';
+		const colorB = i % 3 === 0 ? 'var(--neon-4)' : 'var(--neon-3)';
+		slice.style.transform = `rotate(${i * per}deg)`;
+		slice.style.height = `calc(50% - 14px)`;
+		slice.style.width = `2px`;
+		slice.style.background = `linear-gradient(180deg, ${colorA}, ${colorB})`;
+		wheelEl.appendChild(slice);
+	}
+}
+
+function spin() {
+	if (spinning) return;
+	spinning = true; lastTickSeg = -1;
+	const n = CHALLENGES.length;
+	const per = 360 / n;
+	const minTurns = 6;
+	const extra = Math.random() * 360;
+	targetAngle = angle + minTurns * 360 + extra;
+	spinDuration = 2800 + Math.random()*1200; // ms
+	spinStart = performance.now();
+	requestAnimationFrame(animateSpin);
+}
+
+function animateSpin(now) {
+	const t = clamp((now - spinStart) / spinDuration, 0, 1);
+	const ease = 1 - Math.pow(1 - t, 3);
+	const current = angle + (targetAngle - angle) * ease;
+	const n = CHALLENGES.length;
+	const per = 360 / n;
+	// Tick sound on segment pass
+	const seg = Math.floor(((current % 360) + 360) % 360 / per);
+	if (seg !== lastTickSeg) { playTick(); lastTickSeg = seg; }
+	wheelEl.style.transform = `rotate(${current}deg)`;
+	if (t < 1) {
+		requestAnimationFrame(animateSpin);
+	} else {
+		angle = current % 360;
+		spinning = false;
+		const pickedIndex = (n - Math.floor((angle % 360) / per)) % n; // indicator at top
+		const picked = CHALLENGES[pickedIndex];
+		setCurrentChallenge(picked);
+		pushEntry(picked);
+		celebrate();
+	}
+}
+
+function setCurrentChallenge(text) {
+	$("#currentChallenge").textContent = `오늘의 미션: ${text}`;
+}
+
+function pushEntry(name) {
+	const date = new Date().toISOString().slice(0,10);
+	state.entries.push({ name, date, done: false });
+	save();
+	renderList();
+	updateDonut();
+}
+
+function toggleDone(idx) {
+	state.entries[idx].done = !state.entries[idx].done;
+	save();
+	renderList();
+	updateDonut();
+	if (state.entries[idx].done) celebrate();
+}
+
+function renderList() {
+	const list = $("#list");
+	list.innerHTML = '';
+	state.entries.forEach((e, i) => {
+		const row = document.createElement('div');
+		row.className = 'item' + (e.done ? ' done' : '');
+		row.innerHTML = `
+			<input type="checkbox" class="toggle" ${e.done ? 'checked' : ''} data-i="${i}" />
+			<div>
+				<div class="name">${e.name}</div>
+				<div class="when">${e.date}</div>
+			</div>
+			<button class="btn" data-action="share" data-i="${i}">공유</button>
+		`;
+		list.appendChild(row);
+	});
+	$$('.toggle', list).forEach(t => t.addEventListener('change', (ev) => {
+		toggleDone(parseInt(ev.target.getAttribute('data-i'), 10));
+	}));
+	$$('button[data-action="share"]', list).forEach(b => b.addEventListener('click', (ev) => {
+		const i = parseInt(ev.currentTarget.getAttribute('data-i'), 10);
+		shareChallenge(state.entries[i]);
+	}));
+}
+
+// Donut chart
+function renderDonutBase() {
+	const donut = $("#donut");
+	donut.innerHTML = `
+		<svg viewBox="0 0 100 100">
+			<defs>
+				<linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+					<stop offset="0%" stop-color="${getComputedStyle(document.documentElement).getPropertyValue('--neon-2').trim()}"/>
+					<stop offset="100%" stop-color="${getComputedStyle(document.documentElement).getPropertyValue('--neon-3').trim()}"/>
+				</linearGradient>
+			</defs>
+			<circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10" />
+			<circle id="donutArc" cx="50" cy="50" r="42" fill="none" stroke="url(#grad)" stroke-linecap="round" stroke-width="10" stroke-dasharray="0 999" transform="rotate(-90 50 50)" />
+		</svg>
+		<div class="label"><div class="num" id="donutNum">0%</div><div class="cap">WEEK</div></div>
+	`;
+}
+
+function updateDonut() {
+	const total = state.entries.length || 1;
+	const done = state.entries.filter(e => e.done).length;
+	const rate = Math.round((done / total) * 100);
+	const arc = (2 * Math.PI * 42) * (rate / 100);
+	$("#donutArc").setAttribute('stroke-dasharray', `${arc} 999`);
+	$("#donutNum").textContent = `${rate}%`;
+	$("#weekRate").textContent = `${rate}%`;
+}
+
+// Sounds
+const tickAudio = $("#tickAudio");
+const winAudio = $("#winAudio");
+function initSounds() {
+	// Simple generated click using WebAudio fallback if file load fails
+	tickAudio.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABYAAAABAACAgICA"; // tiny silent, we'll use WebAudio for ticks
+	winAudio.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABYAAAABAACAgICA";
+}
+
+let audioCtx;
+function playTick() {
+	try {
+		if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+		const o = audioCtx.createOscillator();
+		const g = audioCtx.createGain();
+		o.type = 'square';
+		o.frequency.value = 900 + Math.random()*200;
+		g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+		g.gain.exponentialRampToValueAtTime(0.15, audioCtx.currentTime + 0.001);
+		g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.05);
+		o.connect(g).connect(audioCtx.destination);
+		o.start();
+		o.stop(audioCtx.currentTime + 0.06);
+	} catch(_) { tickAudio.currentTime = 0; tickAudio.play().catch(()=>{}); }
+}
+
+function celebrate() {
+	// win blip
+	try {
+		if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+		const o = audioCtx.createOscillator();
+		const g = audioCtx.createGain();
+		o.type = 'sine';
+		o.frequency.setValueAtTime(440, audioCtx.currentTime);
+		o.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.3);
+		g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+		g.gain.exponentialRampToValueAtTime(0.2, audioCtx.currentTime + 0.02);
+		g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.45);
+		o.connect(g).connect(audioCtx.destination);
+		o.start();
+		o.stop(audioCtx.currentTime + 0.5);
+	} catch(_) { winAudio.currentTime = 0; winAudio.play().catch(()=>{}); }
+	confetti();
+	toast("갓생 ON! 미션 겟또 ✅");
+}
+
+// Simple confetti
+function confetti() {
+	const count = 120;
+	for (let i=0;i<count;i++) {
+		const p = document.createElement('div');
+		p.style.position = 'fixed';
+		p.style.left = Math.random()*100+'vw';
+		p.style.top = '-10px';
+		p.style.width = '6px'; p.style.height = '10px';
+		p.style.background = `hsl(${Math.random()*360}, 90%, 60%)`;
+		p.style.borderRadius = '2px';
+		p.style.zIndex = 9998;
+		document.body.appendChild(p);
+		const dx = (Math.random()-.5)*1.2;
+		const rot = Math.random()*360;
+		p.animate([
+			{ transform: `translate3d(0,0,0) rotate(${rot}deg)`, opacity: 1 },
+			{ transform: `translate3d(${dx*30}vw, 100vh, 0) rotate(${rot+360}deg)`, opacity: 0.8 }
+		], { duration: 1600 + Math.random()*800, easing: 'cubic-bezier(.2,.6,.2,1)', fill: 'forwards' }).onfinish = () => p.remove();
+	}
+}
+
+function toast(msg) {
+	const t = document.createElement('div');
+	t.className = 'toast';
+	t.textContent = msg;
+	document.body.appendChild(t);
+	setTimeout(() => { t.remove(); }, 1800);
+}
+
+// Share
+async function shareChallenge(entry) {
+	const text = `오늘의 챌린지: ${entry.name} ${entry.done ? '✅ 완료!' : ''}`;
+	const url = location.href;
+	try {
+		if (navigator.share) {
+			await navigator.share({ title: '데일리 챌린지', text, url });
+		} else {
+			await navigator.clipboard.writeText(`${text} - ${url}`);
+			toast('링크 복사 완료! 붙여넣기 고고');
+		}
+	} catch (e) {
+		toast('공유가 취소되었어요');
+	}
+}
+
+// Touch / drag to spin
+let dragging = false, lastX = 0, lastY = 0;
+function onPointerDown(e) {
+	dragging = true;
+	const p = pointer(e);
+	lastX = p.x; lastY = p.y;
+	wheelEl.setPointerCapture?.(e.pointerId || 0);
+}
+function onPointerMove(e) {
+	if (!dragging) return;
+	const rect = wheelEl.getBoundingClientRect();
+	const cx = rect.left + rect.width/2;
+	const cy = rect.top + rect.height/2;
+	const p = pointer(e);
+	const a1 = Math.atan2(lastY - cy, lastX - cx);
+	const a2 = Math.atan2(p.y - cy, p.x - cx);
+	const da = (a2 - a1) * 180/Math.PI;
+	angle = (angle + da) % 360;
+	wheelEl.style.transform = `rotate(${angle}deg)`;
+	lastX = p.x; lastY = p.y;
+}
+function onPointerUp() { dragging = false; }
+function pointer(e) { return { x: (e.touches? e.touches[0].clientX : e.clientX), y: (e.touches? e.touches[0].clientY : e.clientY) }; }
+
+// Init
+function init() {
+	load();
+	renderWheel();
+	renderDonutBase();
+	renderList();
+	updateDonut();
+	initSounds();
+	$('#motto').textContent = MOTTOS[Math.floor(Math.random()*MOTTOS.length)];
+	$('#spinBtn').addEventListener('click', spin);
+	$('#resetBtn').addEventListener('click', () => {
+		state.weekStart = getWeekStart();
+		state.entries = [];
+		state.spins = 0;
+		save();
+		renderList(); updateDonut(); toast('이번 주 리셋 완료!');
+	});
+	$('#shareBtn').addEventListener('click', () => {
+		shareChallenge({ name: $('#currentChallenge').textContent.replace('오늘의 미션: ','') || '나의 챌린지', done: false });
+	});
+	// touch
+	wheelEl.addEventListener('pointerdown', onPointerDown);
+	window.addEventListener('pointermove', onPointerMove);
+	window.addEventListener('pointerup', onPointerUp);
+	wheelEl.addEventListener('touchstart', e => { dragging = true; const p = pointer(e); lastX=p.x; lastY=p.y; }, {passive:true});
+	window.addEventListener('touchmove', e => { if (!dragging) return; onPointerMove(e); }, {passive:true});
+	window.addEventListener('touchend', () => { dragging = false; }, {passive:true});
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
